@@ -40,3 +40,17 @@ Protected routes accept either the JWT cookie/Bearer token or a Firebase ID toke
 
 ## Deploying with a separate frontend domain
 Set `COOKIE_SAMESITE=none`, `NODE_ENV=production` (HTTPS required) and `CLIENT_URL` to the frontend origin.
+
+## Deploying to Vercel
+The Express app is exposed as a serverless function through `api/index.js`; `vercel.json` routes every
+request to it. Vercel does not run `npm start`, so do not point the project at `src/server.js`.
+
+1. Add the environment variables from `.env.example` in the Vercel project settings
+   (`MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, `COOKIE_SAMESITE`, `NODE_ENV`, and the Firebase values
+   you use). Missing `MONGODB_URI` or `JWT_SECRET` makes the function return `503`.
+2. For MongoDB Atlas, allow Vercel's dynamic IPs in the cluster network access list
+   (e.g. `0.0.0.0/0`) or use a connection string that does not require IP allowlisting.
+3. Keep `FIREBASE_SERVICE_ACCOUNT` as inline JSON on Vercel; a file path only works if the file is
+   deployed with the project.
+4. Run `vercel dev` to test the serverless entry locally.
+

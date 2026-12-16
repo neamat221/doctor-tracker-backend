@@ -11,13 +11,17 @@ import { loginSchema, registerSchema, patientProfileSchema } from '../validators
 const router = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, message: { message: 'Too many attempts. Try again in 15 minutes' } });
 
-const cookieOpts = () => ({
-  httpOnly: true,
-  secure: process.env.COOKIE_SAMESITE === 'none' || process.env.NODE_ENV === 'production',
-  sameSite: process.env.COOKIE_SAMESITE || 'lax',
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-  path: '/',
-});
+const cookieOpts = () => {
+  const rawSameSite = (process.env.COOKIE_SAMESITE || 'lax').trim().toLowerCase();
+  const sameSite = ['lax', 'strict', 'none'].includes(rawSameSite) ? rawSameSite : 'lax';
+  return {
+    httpOnly: true,
+    secure: sameSite === 'none' || process.env.NODE_ENV === 'production',
+    sameSite,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/',
+  };
+};
 
 const safeUser = (user) => ({ id: user._id, name: user.name, email: user.email, role: user.role, status: user.status || 'approved', phone: user.phone || '', age: user.age ?? '', gender: user.gender || '', address: user.address || '' });
 

@@ -3,26 +3,34 @@ import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin
 import { getAuth } from 'firebase-admin/auth';
 
 function buildOptions() {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
   if (raw) {
-    const value = raw.trim();
-    const json = value.startsWith('{') ? JSON.parse(value) : JSON.parse(readFileSync(value, 'utf8'));
-    return { credential: cert(json), projectId: json.project_id };
+    try {
+      const json = raw.startsWith('{') ? JSON.parse(raw) : JSON.parse(readFileSync(raw, 'utf8'));
+      return { credential: cert(json), projectId: json.project_id };
+    } catch (err) {
+      const configErr = new Error(`Invalid FIREBASE_SERVICE_ACCOUNT configuration: ${err.message}`);
+      configErr.code = 'app/invalid-credential';
+      throw configErr;
+    }
   }
 
-  const { FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY } = process.env;
-  if (FIREBASE_PROJECT_ID && FIREBASE_CLIENT_EMAIL && FIREBASE_PRIVATE_KEY) {
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
+
+  if (projectId && clientEmail && privateKey) {
     return {
       credential: cert({
-        projectId: FIREBASE_PROJECT_ID,
-        clientEmail: FIREBASE_CLIENT_EMAIL,
-        privateKey: FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+        projectId,
+        clientEmail,
+        privateKey: privateKey.replace(/\\n/g, '\n'),
       }),
-      projectId: FIREBASE_PROJECT_ID,
+      projectId,
     };
   }
 
-  if (FIREBASE_PROJECT_ID) return { projectId: FIREBASE_PROJECT_ID };
+  if (projectId) return { projectId };
   return { credential: applicationDefault() };
 }
 
